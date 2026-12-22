@@ -1,0 +1,20 @@
+services:
+  app:
+    image: ghcr.io/ejemplo/app:1.4.2
+    ports:
+      - "127.0.0.1:8080:80"
+      - "[::1]:8080:80"
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD}
+      DB_PASSWORD_FILE: /run/secrets/db
+      ENABLE_TOKEN: "true"
+    volumes:
+      - ./datos:/data
+  db:
+    image: postgres:16
+    security_opt:
+      - no-new-privileges=true
+    environment:
+      - POSTGRES_PASSWORD=${DB_PASSWORD}

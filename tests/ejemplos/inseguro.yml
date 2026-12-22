@@ -1,0 +1,23 @@
+services:
+  portainer:
+    image: portainer/portainer-ce
+    privileged: true
+    ports:
+      - 9443:9443
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - portainer_data:/data
+  db:
+    image: postgres:16
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: changeme
+  app:
+    image: ghcr.io/ejemplo/app:1.4.2
+    network_mode: host
+    environment:
+      - DATABASE_URL=postgres://app:S3creta-larga@db:5432/app
+      - API_KEY=valor-inventado-para-la-prueba
+volumes:
+  portainer_data:

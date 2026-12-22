@@ -1,0 +1,10 @@
+{
+  "name": "homelab-seguro",
+  "description": "Skills en español para revisar y endurecer un homelab.",
+  "version": "0.1.0",
+  "author": { "name": "Alejandro Calvo Mateos", "url": "https://github.com/Proyectos-Alejandro" },
+  "homepage": "https://homelabsegura.tech",
+  "repository": "https://github.com/Proyectos-Alejandro/claude-skills-homelab",
+  "license": "MIT",
+  "keywords": ["homelab", "docker", "docker-compose", "seguridad", "español"]
+}

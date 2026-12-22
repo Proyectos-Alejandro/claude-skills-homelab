@@ -1,0 +1,12 @@
+{
+  "name": "claude-skills-homelab",
+  "description": "Skills de Claude en español para homelab y ciberseguridad.",
+  "owner": { "name": "Alejandro Calvo Mateos" },
+  "plugins": [
+    {
+      "name": "homelab-seguro",
+      "source": "./",
+      "description": "Revisa la seguridad de tus archivos Docker Compose y propone los cambios."
+    }
+  ]
+}
