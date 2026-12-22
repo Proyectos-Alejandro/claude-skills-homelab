@@ -2,6 +2,8 @@
 
 Skills en español para que Claude te ayude a tener un servidor casero más seguro.
 
+> **In English:** a Claude skill, and a standalone Python script, that reviews the security of your `docker-compose.yml`: exposed databases, `docker.sock` mounts, `privileged` containers, hardcoded passwords and more. It runs offline and never prints the secrets it detects. Reports are in Spanish for now.
+
 ## revisar-compose
 
 Le das tu `docker-compose.yml` y te dice qué arreglar primero, por qué y con qué cambio. Detecta, entre otras cosas:
@@ -21,6 +23,10 @@ Claude no cambia nada sin preguntarte.
 ```
 
 Después pregunta algo como *«¿es seguro mi docker-compose?»*. Necesitas Python 3.9 o superior y PyYAML (`python -m pip install pyyaml`).
+
+### Instalar en la app de Claude
+
+Descarga `revisar-compose.zip` de la [última versión](https://github.com/Proyectos-Alejandro/claude-skills-homelab/releases/latest) y súbelo en la sección de skills de los ajustes de Claude.
 
 ### Usarlo sin Claude
 
