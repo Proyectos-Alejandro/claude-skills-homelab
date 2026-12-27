@@ -1,8 +1,10 @@
 # Skills de Claude para homelab
 
+[![Pruebas](https://github.com/Proyectos-Alejandro/claude-skills-homelab/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Proyectos-Alejandro/claude-skills-homelab/actions/workflows/pruebas.yml)
+
 Skills en español para que Claude te ayude a tener un servidor casero más seguro.
 
-> **In English:** a Claude skill, and a standalone Python script, that reviews the security of your `docker-compose.yml`: exposed databases, `docker.sock` mounts, `privileged` containers, hardcoded passwords and more. It runs offline and never prints the secrets it detects. Reports are in Spanish for now.
+**[Read this in English](README.en.md)**
 
 ## revisar-compose
 
@@ -10,6 +12,7 @@ Le das tu `docker-compose.yml` y te dice qué arreglar primero, por qué y con q
 
 - Bases de datos y paneles publicados en toda la red
 - `docker.sock`, `privileged` y permisos que dan control del servidor
+- Discos del servidor pasados al contenedor
 - Contraseñas escritas en el archivo o de ejemplo (no las imprime)
 - Imágenes sin versión fijada
 
@@ -43,7 +46,7 @@ docker-compose.yml: servicios: 3, hallazgos: 12
   ...
 ```
 
-Con `--json` da la salida en JSON. Termina con código 1 si hay algo alto o crítico, así que sirve para CI.
+Con `--json` da la salida en JSON y con `--idioma en`, en inglés. Termina con código 1 si hay algo alto o crítico, así que sirve para CI.
 
 ## Límites
 

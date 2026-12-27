@@ -1,5 +1,7 @@
 import contextlib
 import io
+import json
+import string
 import sys
 import tempfile
 import unittest
@@ -38,7 +40,7 @@ class Archivos(unittest.TestCase):
         self.assertEqual(rc.revisar_archivo(EJEMPLOS / "seguro.yml")["hallazgos"], [])
 
     def test_nunca_imprime_secretos(self):
-        for extra in ([], ["--json"]):
+        for extra in ([], ["--json"], ["--idioma", "en"]):
             _, salida, errores = ejecutar(EJEMPLOS / "inseguro.yml", *extra)
             for secreto in ("S3creta-larga", "valor-inventado", "changeme"):
                 self.assertNotIn(secreto, salida + errores)
@@ -65,6 +67,52 @@ class Archivos(unittest.TestCase):
             hallazgos = rc.revisar_archivo(ruta)["hallazgos"]
         self.assertIn("privilegiado", [h["regla"] for h in hallazgos])
         self.assertTrue(any("puerto 22 " in h["detalle"] for h in hallazgos))
+
+
+class Idiomas(unittest.TestCase):
+    def test_cada_texto_esta_en_los_dos_idiomas_con_los_mismos_datos(self):
+        def huecos(texto):
+            return sorted(campo for _, campo, _, _ in string.Formatter().parse(texto) if campo)
+        self.assertEqual(set(rc.TEXTOS["es"]), set(rc.TEXTOS["en"]))
+        for clave, texto in rc.TEXTOS["es"].items():
+            with self.subTest(clave=clave):
+                self.assertEqual(huecos(texto), huecos(rc.TEXTOS["en"][clave]))
+                self.assertNotEqual(texto, rc.TEXTOS["en"][clave])
+
+    def test_mismos_hallazgos_en_los_dos_idiomas(self):
+        es, en = (rc.revisar_archivo(EJEMPLOS / "inseguro.yml", idioma)["hallazgos"] for idioma in ("es", "en"))
+        self.assertEqual([(h["nivel"], h["servicio"], h["regla"]) for h in es],
+                         [(h["nivel"], h["servicio"], h["regla"]) for h in en])
+
+    def test_informe_en_ingles(self):
+        for opcion in ("--idioma", "--lang"):
+            codigo, salida, _ = ejecutar(EJEMPLOS / "inseguro.yml", opcion, "en")
+            self.assertEqual(codigo, 1)
+            self.assertIn("[CRITICAL] portainer: mounts /var/run/docker.sock", salida)
+            self.assertIn("services: 3, findings: 12", salida)
+            for palabra in ("CRITICO", "servicios", "hallazgos", "contraseña", "puerto "):
+                self.assertNotIn(palabra, salida)
+
+    def test_por_defecto_en_espanol(self):
+        self.assertIn("[CRITICO] portainer: monta /var/run/docker.sock", ejecutar(EJEMPLOS / "inseguro.yml")[1])
+
+    def test_el_json_no_cambia_los_niveles(self):
+        informes = json.loads(ejecutar(EJEMPLOS / "inseguro.yml", "--json", "--idioma", "en")[1])
+        self.assertEqual(informes[0]["hallazgos"][0]["nivel"], "CRITICO")
+
+    def test_errores_y_avisos_en_ingles(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            sin, roto, avisos = (Path(carpeta) / n for n in ("sin.yml", "roto.yml", "avisos.yml"))
+            sin.write_text("version: 3\n", encoding="utf-8")
+            roto.write_text("services:\n  a: 'x\n", encoding="utf-8")
+            avisos.write_text("include: [b.yml]\nservices:\n  a: {extends: b, env_file: .env}\n", encoding="utf-8")
+            codigo, salida, errores = ejecutar(sin, roto, avisos, "--idioma", "en")
+        self.assertEqual(codigo, 2)
+        self.assertIn("has no valid services section", errores)
+        self.assertIn("invalid YAML at line", errores)
+        self.assertIn("Note: uses include", salida)
+        self.assertIn("a uses extends", salida)
+        self.assertIn("a uses env_file", salida)
 
 
 class Puertos(unittest.TestCase):
@@ -119,6 +167,21 @@ class Aislamiento(unittest.TestCase):
                          [("CRITICO", "capacidad"), ("MEDIO", "capacidad")])
         self.assertIn(("ALTO", "aislamiento"), reglas(security_opt=["seccomp=unconfined", "no-new-privileges"]))
         self.assertIn(("BAJO", "no-new-privileges"), reglas(security_opt=[]))
+
+    def test_discos_del_servidor(self):
+        for ruta in ("/dev/sda", "/dev/sda1:/dev/sda1", "/dev/nvme0n1:/dev/disco:r", "/dev/mmcblk0p2", "/dev/vdb",
+                     "/dev/md0", "/dev/dm-0", "/dev/mapper/datos", "/dev/disk/by-id/ata-x", "/dev:/dev",
+                     "${DISCO:-/dev/sda}", {"source": "/dev/sda", "target": "/dev/xvdc", "permissions": "r"}):
+            with self.subTest(ruta=ruta):
+                self.assertEqual(reglas(devices=[ruta]), [("ALTO", "disco-servidor")])
+
+    def test_otros_dispositivos_no_avisan(self):
+        self.assertEqual(reglas(devices=["/dev/dri:/dev/dri", "/dev/ttyUSB0", "/dev/net/tun", "/dev/sr0", "${DISCO}",
+                                         "vendor1.com/device=gpu", {"source": "/dev/snd"}]), [])
+
+    def test_userns_mode(self):
+        self.assertEqual(reglas(userns_mode="host"), [("BAJO", "usuarios-host")])
+        self.assertEqual(reglas(userns_mode=""), [])
 
     def test_imagenes(self):
         for imagen, avisa in {"nginx": True, "nginx:latest": True, "nginx:1.27": False, "reg:5000/app": True,

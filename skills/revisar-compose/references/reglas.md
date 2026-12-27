@@ -12,6 +12,10 @@ Los nombres coinciden con los que imprime el script.
 
 **ruta-sensible** (alto). Montar `/`, `/etc` o `/var` deja leer claves y configuración del servidor, y modificarlas si no es de solo lectura. Arreglo: montar solo la subcarpeta necesaria, con `:ro` si no escribe. Excepción: agentes de monitorización o de copias, siempre con `:ro`.
 
+**disco-servidor** (alto). Pasar un disco en `devices:` (`/dev/sda`, `/dev/nvme0n1`, `/dev/mapper/...`) o todo `/dev` deja leer el disco entero sin respetar los permisos de los archivos, y escribir en él salvo que termine en `:r`. Arreglo: montar solo la carpeta necesaria en `volumes:`. Excepción: herramientas que leen el estado SMART, como Scrutiny; dales solo los discos que vigilan.
+
+**usuarios-host** (bajo). `userns_mode: host` saca al contenedor de la separación de usuarios (`userns-remap`), que hace que root dentro del contenedor no sea root en el servidor ([Docker](https://docs.docker.com/engine/security/userns-remap/)). Si no la tienes activada en Docker, no cambia nada. Arreglo: quitarlo y comprobar los permisos de los volúmenes.
+
 **aislamiento** (alto). `seccomp:unconfined`, `apparmor:unconfined` y `label:disable` apagan protecciones que vienen activadas. Arreglo: quitarlos y comprobar si el servicio funciona.
 
 **espacio-host** (alto). `pid: host` deja ver los procesos del servidor. Excepción: monitorización como node-exporter.
